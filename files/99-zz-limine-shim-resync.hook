@@ -1,0 +1,15 @@
+# Runs after Omarchy's 99-omarchy-limine.hook, which copies the plain upstream BOOTX64.EFI
+# (no .sbat, unsigned, no enrolled config) over limine_x64.efi on every limine upgrade.
+# limine-enroll-config restores the SBAT build from limine_x64.bak, enrolls the config hash and
+# signs it; the 95 hook then copies the result to grubx64.efi for shim.
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = limine
+
+[Action]
+Description = Re-enrolling SBAT Limine for shim after Omarchy deploy...
+When = PostTransaction
+Exec = /bin/sh -c '/usr/bin/limine-enroll-config && /etc/boot/hooks/post.d/95-limine-shim-grubx64'
+Depends = binutils

@@ -27,9 +27,10 @@ new "Limine (shim)" firmware entry while leaving the existing one alone.
 |---|---|---|
 | `files/limine-sbat-build` | `/usr/local/bin/` | Adds a `.sbat` section to Limine's EFI binary, which shim ≥ 15.3 requires |
 | `files/shim-limine-deploy` | `/usr/local/bin/` | Copies shim and MokManager next to Limine on the ESP |
-| `files/95-limine-shim-grubx64` | `/etc/boot/hooks/post.d/` | Keeps `grubx64.efi` in sync with the enrolled, signed Limine |
+| `files/95-limine-shim-grubx64` | `/etc/boot/hooks/post.d/` | Keeps `grubx64.efi` in sync with the enrolled, signed Limine; never copies a binary without `.sbat` or a signature |
 | `files/79-limine-sbat.hook` | `/etc/pacman.d/hooks/` | Rebuilds the SBAT binary when the `limine` package is upgraded |
 | `files/81-shim-limine-deploy.hook` | `/etc/pacman.d/hooks/` | Redeploys shim when the `shim-signed` package is upgraded |
+| `files/99-zz-limine-shim-resync.hook` | `/etc/pacman.d/hooks/` | Runs after Omarchy's `99-omarchy-limine.hook` (which deploys plain upstream Limine) and re-enrolls the SBAT build |
 
 ## Requirements
 

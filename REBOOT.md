@@ -57,6 +57,10 @@ enrolled config, so signing it would give a way around the hash checks.
   `/etc/boot/hooks/post.d/95-limine-shim-grubx64` copies the result to `grubx64.efi`.
 - A `limine` package upgrade: `79-limine-sbat.hook` rebuilds the SBAT-stamped binary before
   `80-limine-efi-deploy.hook` installs it.
+  Omarchy's own `99-omarchy-limine.hook` then copies plain upstream Limine over `limine_x64.efi`;
+  `99-zz-limine-shim-resync.hook` runs after it to restore, re-enroll and re-sign the SBAT build.
+  `95-limine-shim-grubx64` won't copy a binary without `.sbat` or a signature to `grubx64.efi`,
+  so a broken build can't replace the working one.
 - A `shim-signed` upgrade: `81-shim-limine-deploy.hook` copies the new shim and MokManager to the ESP.
 - If you ever edit `/boot/limine.conf` by hand, run `sudo limine-enroll-config` afterwards.
   If you don't, the next boot panics with Secure Boot on.

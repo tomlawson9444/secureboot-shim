@@ -65,6 +65,7 @@ sudo install -Dm755 "$HERE/files/shim-limine-deploy"     /usr/local/bin/shim-lim
 sudo install -Dm755 "$HERE/files/95-limine-shim-grubx64" /etc/boot/hooks/post.d/95-limine-shim-grubx64
 sudo install -Dm644 "$HERE/files/79-limine-sbat.hook"        /etc/pacman.d/hooks/79-limine-sbat.hook
 sudo install -Dm644 "$HERE/files/81-shim-limine-deploy.hook" /etc/pacman.d/hooks/81-shim-limine-deploy.hook
+sudo install -Dm644 "$HERE/files/99-zz-limine-shim-resync.hook" /etc/pacman.d/hooks/99-zz-limine-shim-resync.hook
 ok "Helpers and hooks installed"
 
 sudo /usr/local/bin/limine-sbat-build
