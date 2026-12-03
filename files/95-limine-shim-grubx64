@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Boot post-hook: runs after 90-limine-enroll-config (enroll + sbctl sign).
+# Keeps shim's second stage (grubx64.efi) identical to the enrolled, signed Limine binary.
+source /usr/lib/limine/limine-common-functions || exit 1
+initialize_header >/dev/null || exit 1
+dir="$LIMINE_DIR_PATH"
+[[ -f "${dir}shimx64.efi" && -f "$BINARY_TARGET_PATH" ]] || exit 0
+cmp -s "$BINARY_TARGET_PATH" "${dir}grubx64.efi" && exit 0
+
+sec=$(objdump -p "$BINARY_TARGET_PATH" 2>/dev/null | awk '/Security Directory/{print $4; exit}')
+if [[ -z "$sec" || $((16#${sec:-0})) -eq 0 ]]; then
+	warning_msg "$BINARY_TARGET_PATH is not signed; shim will refuse it with Secure Boot on."
+fi
+cp "$BINARY_TARGET_PATH" "${dir}grubx64.efi.new" && mv -f "${dir}grubx64.efi.new" "${dir}grubx64.efi" || {
+	error_msg "Failed to update ${dir}grubx64.efi"
+	exit 1
+}
+sync -f "${dir}grubx64.efi"
+info_msg "Updated ${dir}grubx64.efi for shim."

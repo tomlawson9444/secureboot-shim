@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = shim-signed
+
+[Action]
+Description = Deploying shim + MokManager next to Limine...
+When = PostTransaction
+Exec = /usr/local/bin/shim-limine-deploy

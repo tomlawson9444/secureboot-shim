@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Build an SBAT-stamped copy of the Limine EFI binary for shim.
+# shim >= 15.3 refuses second-stage loaders without a .sbat section when Secure Boot is on;
+# upstream Limine ships none. The section is appended after the end of the image
+# (VMA = original SizeOfImage) so it cannot overlap .data/.bss; code and data bytes are unchanged.
+# Run by /etc/pacman.d/hooks/79-limine-sbat.hook before 80-limine-efi-deploy.hook.
+set -euo pipefail
+SRC=/usr/share/limine/BOOTX64.EFI
+OUT=/usr/local/share/limine-sbat/BOOTX64.EFI
+
+ver=$(limine --version 2>/dev/null | awk 'NR==1{print $2}')
+[[ -n "$ver" ]] || ver=unknown
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+if objdump -h "$SRC" | grep -q ' \.sbat '; then
+	cp "$SRC" "$tmp/out.efi" # upstream started shipping SBAT
+else
+	printf 'sbat,1,SBAT Version,sbat,1,https://github.com/rhboot/shim/blob/main/SBAT.md\nlimine,1,Limine,limine,%s,https://limine-bootloader.org\n' "$ver" >"$tmp/sbat.csv"
+	soi=$(objdump -p "$SRC" | awk '$1=="SizeOfImage"{print "0x"$2}')
+	base=$(objdump -p "$SRC" | awk '$1=="ImageBase"{print "0x"$2}')
+	vma=$(printf '0x%x' $((base + soi)))
+	objcopy --add-section .sbat="$tmp/sbat.csv" \
+		--set-section-flags .sbat=contents,alloc,load,readonly,data \
+		--change-section-vma .sbat="$vma" "$SRC" "$tmp/out.efi"
+
+	# Sanity: every original section byte must be unchanged (only the header page may differ).
+	hdr=$(objdump -h "$SRC" | awk '$1 ~ /^[0-9]+$/ {print "0x"$6; exit}')
+	size=$(stat -c %s "$SRC")
+	if ! cmp -s <(tail -c +$((hdr + 1)) "$SRC") <(head -c "$size" "$tmp/out.efi" | tail -c +$((hdr + 1))); then
+		echo "limine-sbat-build: section bytes changed unexpectedly; refusing." >&2
+		exit 1
+	fi
+fi
+objdump -h "$tmp/out.efi" | grep -q ' \.sbat ' || { echo "limine-sbat-build: no .sbat in output" >&2; exit 1; }
+install -Dm644 "$tmp/out.efi" "$OUT"
+echo "limine-sbat-build: wrote $OUT (Limine $ver)"

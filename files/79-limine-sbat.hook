@@ -1,0 +1,11 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = limine
+
+[Action]
+Description = Building SBAT-stamped Limine EFI for shim...
+When = PostTransaction
+Exec = /usr/local/bin/limine-sbat-build
+Depends = binutils

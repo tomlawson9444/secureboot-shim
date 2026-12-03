@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Copy shim + MokManager from the shim-signed package next to Limine on the ESP.
+set -euo pipefail
+source /usr/lib/limine/limine-common-functions
+initialize_header >/dev/null || exit 1
+src=$(pacman -Qlq shim-signed | grep -E '/shimx64\.efi$' | head -n1)
+mm=$(pacman -Qlq shim-signed | grep -E '/mmx64\.efi$' | head -n1)
+install -dm700 "$LIMINE_DIR_PATH"
+install -m600 "$src" "${LIMINE_DIR_PATH}shimx64.efi"
+install -m600 "$mm" "${LIMINE_DIR_PATH}mmx64.efi"
+sync -f "${LIMINE_DIR_PATH}shimx64.efi"
+echo "shim-limine-deploy: shimx64.efi + mmx64.efi -> $LIMINE_DIR_PATH"
